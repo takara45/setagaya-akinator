@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>世田谷アキネーター ― あなたの街、当てます</title>
+<meta name="description" content="二択の質問に答えていくと、あなたの世田谷の街を当てます。最大12問、生まれた街でも今住んでいる街でもOK。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="世田谷アキネーター ― あなたの街、当てます">
+<meta property="og:description" content="二択の質問で、あなたの世田谷の街を当てます。三軒茶屋？下北沢？二子玉川？成城？">
+<!-- 公開URLが決まったら og:image を絶対URL（https://公開ドメイン/og.png）に差し替えるとXでカード画像が出ます -->
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="世田谷アキネーター ― あなたの街、当てます">
+<meta name="twitter:description" content="二択の質問で、あなたの世田谷の街を当てます。最大12問で判定。">
+<meta name="twitter:image" content="og.png">
+<style>
+  :root{--green:#0a7d4f;--green-dark:#065c3a;--green-light:#e6f4ec;--ink:#1c2420;--muted:#5c6a63;--line:#d9e2dc;--bg:#f4f8f5;--gold:#f2b234}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+  main{max-width:560px;margin:0 auto;padding:24px 16px 56px;text-align:center}
+  .genie{font-size:64px;line-height:1.2}
+  h1{font-size:28px;margin:6px 0 4px}
+  .lede{color:var(--muted);font-size:14px;margin:0 0 20px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 18px;box-shadow:0 2px 8px rgba(20,40,30,.06)}
+  .qnum{color:var(--green);font-weight:800;font-size:13px;letter-spacing:.1em}
+  .question{font-size:21px;font-weight:800;margin:10px 0 20px;min-height:64px;display:flex;align-items:center;justify-content:center}
+  .answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .answers button{font-size:17px;font-weight:800;padding:16px 8px;border-radius:14px;border:2px solid var(--green);background:#fff;color:var(--green-dark);cursor:pointer}
+  .answers button:active{transform:translateY(1px)}
+  .answers .yes{background:var(--green);color:#fff}
+  .answers .dk{grid-column:1/3;border-color:var(--line);color:var(--muted);font-size:14px;padding:12px}
+  .bar{height:8px;background:var(--green-light);border-radius:999px;margin:18px 0 6px;overflow:hidden}
+  .bar>div{height:100%;background:var(--green);border-radius:999px;transition:width .4s}
+  .status{font-size:13px;color:var(--muted);min-height:20px}
+  .result-town{font-size:40px;font-weight:900;color:var(--green-dark);margin:8px 0 2px}
+  .result-catch{font-size:16px;font-weight:700;color:var(--green)}
+  .result-desc{font-size:14px;color:var(--ink);text-align:left;background:var(--green-light);border-radius:12px;padding:14px 16px;margin:16px 0}
+  .btn{display:inline-block;background:var(--green);color:#fff;border:none;border-radius:12px;padding:13px 24px;font-size:16px;font-weight:800;cursor:pointer;text-decoration:none;margin:4px}
+  .btn.sub{background:#fff;color:var(--green-dark);border:2px solid var(--green)}
+  .btn.x{background:#000}
+  .runners{font-size:13px;color:var(--muted);margin-top:10px}
+  .hidden{display:none}
+  footer{color:var(--muted);font-size:12px;margin-top:26px}
+</style>
+</head>
+<body>
+<main>
+  <div class="genie">🧞</div>
+  <h1>世田谷アキネーター</h1>
+  <p class="lede">二択の質問に答えていくと、あなたの世田谷の街を当てます。<br>生まれた街でも、今住んでいる街でもOK。</p>
+
+  <div class="card" id="startCard">
+    <p style="margin:0 0 16px">思い浮かべた街について、質問に答えてください。<br>最大12問で当てにいきます。</p>
+    <button class="btn" onclick="start()">スタート</button>
+  </div>
+
+  <div class="card hidden" id="quizCard">
+    <div class="qnum" id="qnum">Q1</div>
+    <div class="question" id="question"></div>
+    <div class="answers">
+      <button class="yes" onclick="answer(1)">はい</button>
+      <button onclick="answer(-1)">いいえ</button>
+      <button class="dk" onclick="answer(0)">わからない</button>
+    </div>
+    <div class="bar"><div id="barFill" style="width:0%"></div></div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="qnum">あなたの街は…</div>
+    <div class="result-town" id="resultTown"></div>
+    <div class="result-catch" id="resultCatch"></div>
+    <div class="result-desc" id="resultDesc"></div>
+    <div id="judgeArea">
+      <p style="margin:0 0 10px;font-weight:700">当たってましたか？</p>
+      <button class="btn" onclick="judge(true)">当たってる！</button>
+      <button class="btn sub" onclick="judge(false)">惜しい・違う</button>
+    </div>
+    <div class="runners hidden" id="runners"></div>
+    <div style="margin-top:16px">
+      <a class="btn x" id="shareBtn" href="#" target="_blank" rel="noopener">Xで結果をシェア</a>
+      <button class="btn sub" onclick="restart()">もう一回</button>
+    </div>
+  </div>
+
+  <footer>世田谷アキネーター ― 廣島たから 制作</footer>
+</main>
+
+<script>
+const TOWNS = [
+ {name:"三軒茶屋", catch:"世田谷の中心、なんでもある街", desc:"キャロットタワーを擁する世田谷の中心地。商店街、劇場、飲み屋街がぎゅっと詰まっていて、若者からお年寄りまで集まる「世田谷の顔」です。", a:{tokyu:1,shotengai:1,young:1,cafe:1,center:1,big:1,shitamachi:1}},
+ {name:"下北沢", catch:"若者文化の聖地", desc:"古着と演劇とライブハウスの街。再開発で駅前は新しくなっても、路地の空気感は健在。若いエネルギーが集まる世田谷のカルチャー発信地です。", a:{odakyu:1,keio:1,student:1,young:1,cafe:1,shotengai:1,shitamachi:1}},
+ {name:"二子玉川", catch:"多摩川と大型商業の街", desc:"多摩川の河川敷と大型商業施設が両立する、世田谷屈指のにぎわいエリア。週末は買い物と川遊びの家族連れでいっぱいです。", a:{tokyu:1,river:1,big:1,family:1,cafe:1,green:1}},
+ {name:"成城学園前", catch:"世田谷屈指の高級住宅地", desc:"緑豊かで静かな高級住宅地。成城学園を中心に、落ち着いた街並みと上質な暮らしが広がります。", a:{odakyu:1,upscale:1,quiet:1,green:1,family:1}},
+ {name:"千歳烏山", catch:"商店街が元気な生活の街", desc:"京王線沿線の生活拠点。駅前の商店街が元気で、日常の買い物に困らない、暮らしやすさ重視の街です。", a:{keio:1,shotengai:1,family:1,shitamachi:1}},
+ {name:"経堂", catch:"農大生と商店街の街", desc:"東京農業大学のお膝元で、学生と地元商店街が共存する街。すずらん通り商店街の活気が自慢です。", a:{odakyu:1,student:1,shotengai:1,young:1}},
+ {name:"豪徳寺", catch:"招き猫の静かな街", desc:"招き猫発祥の豪徳寺がある、緑と静けさの住宅地。世田谷線ののんびりした空気も魅力です。", a:{odakyu:1,tokyu:1,quiet:1,green:1,shitamachi:1}},
+ {name:"祖師ヶ谷大蔵", catch:"ウルトラマン商店街の街", desc:"円谷プロダクションの地元で、ウルトラマン商店街が有名。家族連れに人気の、温かみのある生活の街です。", a:{odakyu:1,shotengai:1,family:1,shitamachi:1}},
+ {name:"喜多見", catch:"多摩川に近い静かな住宅地", desc:"多摩川と野川に近く、自然を感じながら暮らせる静かな住宅地。子育て世帯にも人気のエリアです。", a:{odakyu:1,river:1,quiet:1,family:1,green:1}},
+ {name:"用賀", catch:"砧公園に近い子育ての街", desc:"砧公園の緑が近く、子育て世帯に人気の住宅地。駅前にはオフィスビルもあり、落ち着きと便利さのバランスが良い街です。", a:{tokyu:1,family:1,quiet:1,green:1}},
+ {name:"桜新町", catch:"サザエさんの街", desc:"長谷川町子美術館があり、サザエさん一家の銅像が迎える街。桜並木と商店街のある、穏やかな住宅地です。", a:{tokyu:1,family:1,shotengai:1,quiet:1}},
+ {name:"駒沢大学", catch:"駒沢公園と学生の街", desc:"駒沢オリンピック公園の緑と、駒澤大学の学生でにぎわう街。ランニングとカフェが似合う、爽やかなエリアです。", a:{tokyu:1,student:1,green:1,young:1,cafe:1}},
+ {name:"等々力", catch:"等々力渓谷のある緑の街", desc:"東京23区唯一の渓谷、等々力渓谷がある自然豊かな街。多摩川も近く、都心とは思えない静けさが魅力です。", a:{tokyu:1,river:1,green:1,quiet:1,upscale:1}},
+ {name:"尾山台", catch:"ハッピーロード商店街の街", desc:"全長400mのハッピーロード尾山台商店街が生活の中心。家族連れに愛される、温かい商店街の街です。", a:{tokyu:1,shotengai:1,family:1,quiet:1}},
+ {name:"明大前", catch:"明大生の集まる学生街", desc:"明治大学和泉キャンパスの最寄りで、学生向けのお店が並ぶ活気ある街。京王線と井の頭線の乗り換え拠点でもあります。", a:{keio:1,student:1,young:1,shotengai:1}},
+ {name:"千歳船橋", catch:"商店街と生活のバランスの街", desc:"駅前の商店街が充実した生活拠点。環八通りにも近く、暮らしやすさで選ばれる街です。", a:{odakyu:1,shotengai:1,family:1}},
+ {name:"上北沢", catch:"静かで緑のある住宅地", desc:"京王線沿線の落ち着いた住宅地。桜上水や八幡山に近く、緑を感じながら静かに暮らせる街です。", a:{keio:1,quiet:1,family:1,green:1}},
+ {name:"梅ヶ丘", catch:"羽根木公園に近い穏やかな街", desc:"羽根木公園の梅林で知られる、穏やかな住宅地。下北沢にも歩いて行ける立地の良さも魅力です。", a:{odakyu:1,quiet:1,family:1,green:1}},
+ {name:"若林", catch:"世田谷線沿線の下町情緒", desc:"東急世田谷線の小さな駅がある、昔ながらの住宅地。三軒茶屋にも近く、生活の便利さと静けさが両立します。", a:{tokyu:1,center:1,quiet:1,shitamachi:1}},
+ {name:"奥沢", catch:"自由が丘に近い上質な住宅地", desc:"自由が丘に隣接する上質な住宅地。おしゃれなお店も近く、落ち着いた大人の暮らしが似合う街です。", a:{tokyu:1,upscale:1,quiet:1,cafe:1}}
+];
+const QUESTIONS = [
+ {key:"student", text:"あなたの街は「学生の街」って感じがする？"},
+ {key:"river", text:"多摩川まで歩いて行ける？"},
+ {key:"big", text:"駅前に大きな商業施設がある？"},
+ {key:"shotengai", text:"商店街で買い物することが多い？"},
+ {key:"upscale", text:"「高級住宅地」って言われる街？"},
+ {key:"green", text:"緑や大きな公園が多い？"},
+ {key:"odakyu", text:"最寄り駅は小田急線？"},
+ {key:"keio", text:"最寄り駅は京王線（井の頭線含む）？"},
+ {key:"tokyu", text:"最寄り駅は東急線？"},
+ {key:"young", text:"若い人が多い街？"},
+ {key:"family", text:"子育て世帯が多い？"},
+ {key:"quiet", text:"静かで落ち着いた住宅地？"},
+ {key:"cafe", text:"おしゃれなカフェやお店が多い？"},
+ {key:"center", text:"三軒茶屋・区役所の近く？"},
+ {key:"shitamachi", text:"昔ながらの下町感がある？"}
+];
+let scores, asked, currentQ, qCount;
+const MAX_Q = 12;
+function start(){
+  scores = TOWNS.map(()=>0); asked = new Set(); qCount = 0;
+  document.getElementById('startCard').classList.add('hidden');
+  document.getElementById('resultCard').classList.add('hidden');
+  document.getElementById('quizCard').classList.remove('hidden');
+  nextQuestion();
+}
+function restart(){ start(); }
+function ranked(){
+  return TOWNS.map((t,i)=>({t, s:scores[i]})).sort((x,y)=>y.s-x.s);
+}
+function pickQuestion(){
+  const top = ranked().slice(0,8);
+  let best=null, bestScore=-1;
+  QUESTIONS.forEach(q=>{
+    if(asked.has(q.key)) return;
+    const yes = top.filter(r=>r.t.a[q.key]).length;
+    const split = Math.min(yes, top.length-yes);
+    if(split>bestScore){ bestScore=split; best=q; }
+  });
+  return best;
+}
+function nextQuestion(){
+  const r = ranked();
+  if(qCount>=MAX_Q || (qCount>=7 && r[0].s - r[1].s >= 5)){ showResult(); return; }
+  currentQ = pickQuestion();
+  if(!currentQ){ showResult(); return; }
+  qCount++;
+  document.getElementById('qnum').textContent = 'Q' + qCount + ' / ' + MAX_Q;
+  document.getElementById('question').textContent = currentQ.text;
+  document.getElementById('barFill').style.width = (qCount/MAX_Q*100) + '%';
+  const alive = r.filter(x=>x.s >= r[0].s - 4).length;
+  document.getElementById('status').textContent =
+    qCount<=3 ? 'ふむふむ…' :
+    alive<=3 ? 'かなり絞れてきたぞ…！' :
+    alive<=6 ? '候補が絞れてきた…' : '考え中…';
+}
+function answer(v){
+  asked.add(currentQ.key);
+  if(v!==0){
+    TOWNS.forEach((t,i)=>{
+      const has = !!t.a[currentQ.key];
+      if(v===1) scores[i] += has ? 2 : -1;
+      else scores[i] += has ? -2 : 0.5;
+    });
+  }
+  nextQuestion();
+}
+function showResult(){
+  const r = ranked();
+  const top = r[0].t;
+  document.getElementById('quizCard').classList.add('hidden');
+  document.getElementById('resultCard').classList.remove('hidden');
+  document.getElementById('resultTown').textContent = top.name;
+  document.getElementById('resultCatch').textContent = top.catch;
+  document.getElementById('resultDesc').textContent = top.desc;
+  document.getElementById('judgeArea').classList.remove('hidden');
+  document.getElementById('runners').classList.add('hidden');
+  const text = '世田谷アキネーターで私の街は「' + top.name + '」と判定されました🧞 ' + top.catch + ' #世田谷アキネーター';
+  const pageUrl = location.href.split('#')[0].split('?')[0];
+  document.getElementById('shareBtn').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(pageUrl);
+}
+function judge(hit){
+  document.getElementById('judgeArea').classList.add('hidden');
+  const r = ranked();
+  const el = document.getElementById('runners');
+  el.classList.remove('hidden');
+  if(hit){
+    el.textContent = 'やった、当てた！🎉 あなたの街の魅力を、ぜひシェアで教えてください。';
+  }else{
+    el.innerHTML = '惜しかった…！ 次点の候補は <b>' + r[1].t.name + '</b> と <b>' + r[2].t.name + '</b> でした。<br>もう一回やると当たるかも？';
+  }
+}
+</script>
+</body>
+</html>
