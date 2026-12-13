@@ -4,15 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>世田谷アキネーター ― あなたの街、当てます</title>
-<meta name="description" content="二択の質問に答えていくと、あなたの世田谷の街を当てます。最大12問、生まれた街でも今住んでいる街でもOK。">
+<meta name="description" content="質問に答えていくと、あなたの世田谷の街を当てます。生まれた街でも今住んでいる街でもOK。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="世田谷アキネーター ― あなたの街、当てます">
-<meta property="og:description" content="二択の質問で、あなたの世田谷の街を当てます。三軒茶屋？下北沢？二子玉川？成城？">
+<meta property="og:description" content="質問に答えるだけで、あなたの世田谷の街を当てます。三軒茶屋？下北沢？二子玉川？成城？">
 <!-- og:image は GitHub Pages の絶対URL -->
 <meta property="og:image" content="https://takara45.github.io/setagaya-akinator/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="世田谷アキネーター ― あなたの街、当てます">
-<meta name="twitter:description" content="二択の質問で、あなたの世田谷の街を当てます。最大12問で判定。">
+<meta name="twitter:description" content="質問に答えるだけで、あなたの世田谷の街を当てます。">
 <meta name="twitter:image" content="https://takara45.github.io/setagaya-akinator/og.png">
 <style>
   :root{--green:#0a7d4f;--green-dark:#065c3a;--green-light:#e6f4ec;--ink:#1c2420;--muted:#5c6a63;--line:#d9e2dc;--bg:#f4f8f5;--gold:#f2b234}
@@ -26,12 +26,13 @@
   .qnum{color:var(--green);font-weight:800;font-size:13px;letter-spacing:.1em}
   .question{font-size:21px;font-weight:800;margin:10px 0 20px;min-height:64px;display:flex;align-items:center;justify-content:center}
   .answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .answers button{font-size:17px;font-weight:800;padding:16px 8px;border-radius:14px;border:2px solid var(--green);background:#fff;color:var(--green-dark);cursor:pointer}
+  .answers button{font-size:16px;font-weight:800;padding:15px 8px;border-radius:14px;border:2px solid var(--green);background:#fff;color:var(--green-dark);cursor:pointer}
   .answers button:active{transform:translateY(1px)}
   .answers .yes{background:var(--green);color:#fff}
-  .answers .dk{grid-column:1/3;border-color:var(--line);color:var(--muted);font-size:14px;padding:12px}
-  .bar{height:8px;background:var(--green-light);border-radius:999px;margin:18px 0 6px;overflow:hidden}
-  .bar>div{height:100%;background:var(--green);border-radius:999px;transition:width .4s}
+  .answers .dk{grid-column:1/3;border-color:var(--line);color:var(--muted);font-size:14px;padding:11px}
+  .conf-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:18px}
+  .bar{height:10px;background:var(--green-light);border-radius:999px;margin:4px 0 6px;overflow:hidden}
+  .bar>div{height:100%;background:linear-gradient(90deg,var(--green),var(--gold));border-radius:999px;transition:width .5s}
   .status{font-size:13px;color:var(--muted);min-height:20px}
   .result-town{font-size:40px;font-weight:900;color:var(--green-dark);margin:8px 0 2px}
   .result-catch{font-size:16px;font-weight:700;color:var(--green)}
@@ -48,10 +49,10 @@
 <main>
   <div class="genie">🧞</div>
   <h1>世田谷アキネーター</h1>
-  <p class="lede">二択の質問に答えていくと、あなたの世田谷の街を当てます。<br>生まれた街でも、今住んでいる街でもOK。</p>
+  <p class="lede">質問に答えていくと、あなたの世田谷の街を当てます。<br>生まれた街でも、今住んでいる街でもOK。</p>
 
   <div class="card" id="startCard">
-    <p style="margin:0 0 16px">思い浮かべた街について、質問に答えてください。<br>最大12問で当てにいきます。</p>
+    <p style="margin:0 0 16px">思い浮かべた街について、質問に答えてください。<br>確信が持てたら、当てにいきます。</p>
     <button class="btn" onclick="start()">スタート</button>
   </div>
 
@@ -61,14 +62,17 @@
     <div class="answers">
       <button class="yes" onclick="answer(1)">はい</button>
       <button onclick="answer(-1)">いいえ</button>
+      <button onclick="answer(0.5)">たぶんそう</button>
+      <button onclick="answer(-0.5)">たぶん違う</button>
       <button class="dk" onclick="answer(0)">わからない</button>
     </div>
-    <div class="bar"><div id="barFill" style="width:0%"></div></div>
+    <div class="conf-label"><span>🧞 の確信度</span><span id="confPct">5%</span></div>
+    <div class="bar"><div id="barFill" style="width:5%"></div></div>
     <div class="status" id="status"></div>
   </div>
 
   <div class="card hidden" id="resultCard">
-    <div class="qnum">あなたの街は…</div>
+    <div class="qnum" id="resultHead">あなたの街は…</div>
     <div class="result-town" id="resultTown"></div>
     <div class="result-catch" id="resultCatch"></div>
     <div class="result-desc" id="resultDesc"></div>
@@ -88,6 +92,7 @@
 </main>
 
 <script>
+
 const TOWNS = [
  {name:"三軒茶屋", catch:"世田谷の中心、なんでもある街", desc:"キャロットタワーを擁する世田谷の中心地。商店街、劇場、飲み屋街がぎゅっと詰まっていて、若者からお年寄りまで集まる「世田谷の顔」です。", a:{tokyu:1,shotengai:1,young:1,cafe:1,center:1,big:1,shitamachi:1}},
  {name:"下北沢", catch:"若者文化の聖地", desc:"古着と演劇とライブハウスの街。再開発で駅前は新しくなっても、路地の空気感は健在。若いエネルギーが集まる世田谷のカルチャー発信地です。", a:{odakyu:1,keio:1,student:1,young:1,cafe:1,shotengai:1,shitamachi:1}},
@@ -127,79 +132,106 @@ const QUESTIONS = [
  {key:"center", text:"三軒茶屋・区役所の近く？"},
  {key:"shitamachi", text:"昔ながらの下町感がある？"}
 ];
-let scores, asked, currentQ, qCount;
-const MAX_Q = 12;
+
+let scores, asked, currentQ, qCount, guessed;
+const MAX_Q = 15, CONFIDENT = 0.80, W = 1.15;
 function start(){
-  scores = TOWNS.map(()=>0); asked = new Set(); qCount = 0;
+  scores = TOWNS.map(()=>0); asked = new Set(); qCount = 0; guessed = new Set();
   document.getElementById('startCard').classList.add('hidden');
   document.getElementById('resultCard').classList.add('hidden');
   document.getElementById('quizCard').classList.remove('hidden');
   nextQuestion();
 }
 function restart(){ start(); }
+function probs(){
+  const m = Math.max(...scores);
+  const ex = scores.map(s=>Math.exp(s-m));
+  const sum = ex.reduce((a,b)=>a+b,0);
+  return ex.map(e=>e/sum);
+}
 function ranked(){
-  return TOWNS.map((t,i)=>({t, s:scores[i]})).sort((x,y)=>y.s-x.s);
+  const p = probs();
+  return TOWNS.map((t,i)=>({t, p:p[i], i})).sort((x,y)=>y.p-x.p);
 }
 function pickQuestion(){
-  const top = ranked().slice(0,8);
-  let best=null, bestScore=-1;
+  const p = probs();
+  let best=null, bestDiff=1;
   QUESTIONS.forEach(q=>{
     if(asked.has(q.key)) return;
-    const yes = top.filter(r=>r.t.a[q.key]).length;
-    const split = Math.min(yes, top.length-yes);
-    if(split>bestScore){ bestScore=split; best=q; }
+    let mass=0;
+    TOWNS.forEach((t,i)=>{ if(t.a[q.key]) mass+=p[i]; });
+    const diff = Math.abs(mass-0.5);
+    if(diff<bestDiff){ bestDiff=diff; best=q; }
   });
   return best;
 }
 function nextQuestion(){
   const r = ranked();
-  if(qCount>=MAX_Q || (qCount>=7 && r[0].s - r[1].s >= 5)){ showResult(); return; }
+  if((qCount>=5 && r[0].p>=CONFIDENT) || qCount>=MAX_Q){ showResult(); return; }
   currentQ = pickQuestion();
   if(!currentQ){ showResult(); return; }
   qCount++;
-  document.getElementById('qnum').textContent = 'Q' + qCount + ' / ' + MAX_Q;
+  document.getElementById('qnum').textContent = 'Q' + qCount;
   document.getElementById('question').textContent = currentQ.text;
-  document.getElementById('barFill').style.width = (qCount/MAX_Q*100) + '%';
-  const alive = r.filter(x=>x.s >= r[0].s - 4).length;
+  updateConfidence(r[0].p);
+}
+function updateConfidence(p){
+  const pct = Math.round(p*100);
+  document.getElementById('confPct').textContent = pct + '%';
+  document.getElementById('barFill').style.width = pct + '%';
   document.getElementById('status').textContent =
-    qCount<=3 ? 'ふむふむ…' :
-    alive<=3 ? 'かなり絞れてきたぞ…！' :
-    alive<=6 ? '候補が絞れてきた…' : '考え中…';
+    p>=0.65 ? 'かなり絞れてきたぞ…！' :
+    p>=0.40 ? '候補が絞れてきた…' :
+    p>=0.20 ? 'ふむふむ…' : '考え中…';
 }
 function answer(v){
   asked.add(currentQ.key);
   if(v!==0){
     TOWNS.forEach((t,i)=>{
-      const has = !!t.a[currentQ.key];
-      if(v===1) scores[i] += has ? 2 : -1;
-      else scores[i] += has ? -2 : 0.5;
+      scores[i] += W * v * (t.a[currentQ.key] ? 1 : -1);
     });
   }
   nextQuestion();
 }
 function showResult(){
   const r = ranked();
-  const top = r[0].t;
+  const top = r[0];
+  guessed.add(top.i);
   document.getElementById('quizCard').classList.add('hidden');
   document.getElementById('resultCard').classList.remove('hidden');
-  document.getElementById('resultTown').textContent = top.name;
-  document.getElementById('resultCatch').textContent = top.catch;
-  document.getElementById('resultDesc').textContent = top.desc;
+  document.getElementById('resultHead').textContent =
+    '確信度 ' + Math.round(top.p*100) + '% ― あなたの街は…';
+  document.getElementById('resultTown').textContent = top.t.name;
+  document.getElementById('resultCatch').textContent = top.t.catch;
+  document.getElementById('resultDesc').textContent = top.t.desc;
   document.getElementById('judgeArea').classList.remove('hidden');
   document.getElementById('runners').classList.add('hidden');
-  const text = '世田谷アキネーターで私の街は「' + top.name + '」と判定されました🧞 ' + top.catch + ' #世田谷アキネーター';
-  const pageUrl = location.href.split('#')[0].split('?')[0];
-  document.getElementById('shareBtn').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(pageUrl);
+  const text = '世田谷アキネーターに私の街は「' + top.t.name + '」と当てられました🧞（確信度' + Math.round(top.p*100) + '%・' + qCount + '問） #世田谷アキネーター';
+  document.getElementById('shareBtn').href =
+    'https://x.com/intent/post?text=' + encodeURIComponent(text + '\n' + location.href);
 }
 function judge(hit){
-  document.getElementById('judgeArea').classList.add('hidden');
   const r = ranked();
-  const el = document.getElementById('runners');
-  el.classList.remove('hidden');
   if(hit){
+    document.getElementById('judgeArea').classList.add('hidden');
+    const el = document.getElementById('runners');
+    el.classList.remove('hidden');
     el.textContent = 'やった、当てた！🎉 あなたの街の魅力を、ぜひシェアで教えてください。';
+    return;
+  }
+  // 外れた候補を強く下げて、質問を続ける（本家方式）
+  scores[r[0].i] -= 8;
+  if(qCount < MAX_Q && pickQuestion()){
+    document.getElementById('resultCard').classList.add('hidden');
+    document.getElementById('quizCard').classList.remove('hidden');
+    document.getElementById('status').textContent = 'むむ、外したか…もう少し聞かせて。';
+    nextQuestion();
   }else{
-    el.innerHTML = '惜しかった…！ 次点の候補は <b>' + r[1].t.name + '</b> と <b>' + r[2].t.name + '</b> でした。<br>もう一回やると当たるかも？';
+    document.getElementById('judgeArea').classList.add('hidden');
+    const el = document.getElementById('runners');
+    el.classList.remove('hidden');
+    const rest = ranked().filter(x=>!guessed.has(x.i));
+    el.innerHTML = '降参です…！ 次点の候補は <b>' + rest[0].t.name + '</b>（' + Math.round(rest[0].p*100) + '%）と <b>' + rest[1].t.name + '</b>（' + Math.round(rest[1].p*100) + '%）でした。';
   }
 }
 </script>
